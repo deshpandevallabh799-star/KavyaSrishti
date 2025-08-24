@@ -28,7 +28,7 @@ const formSchema = z.object({
     message: 'Prompt must not be longer than 500 characters.',
   }),
   language: z.enum(['Marathi', 'Hindi', 'English']),
-  type: z.enum(['Poem', 'Shayari']),
+  type: z.enum(['Poem', 'Shayari', 'Song']),
   image: z
     .custom<File | undefined>()
     .refine((file) => !file || file.size <= MAX_FILE_SIZE, 'Max image size is 4MB.')
@@ -132,7 +132,7 @@ export function KavyaSrishtiClient() {
     navigator.clipboard.writeText(generatedPoem);
     toast({
       title: 'Copied to clipboard!',
-      description: 'Your poem is ready to be shared.',
+      description: `Your ${form.watch('type').toLowerCase()} is ready to be shared.`,
     });
   };
 
@@ -159,7 +159,7 @@ export function KavyaSrishtiClient() {
           <Feather className="w-10 h-10 text-primary" />
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground">KavyaSrishti</h1>
         </div>
-        <p className="mt-2 text-lg text-muted-foreground">Craft unique poems and shayaris with the spark of AI.</p>
+        <p className="mt-2 text-lg text-muted-foreground">Craft unique poems, shayaris, and songs with the spark of AI.</p>
       </header>
 
       <div className="w-full grid lg:grid-cols-2 gap-8">
@@ -216,7 +216,7 @@ export function KavyaSrishtiClient() {
                         <RadioGroup
                           onValueChange={field.onChange}
                           defaultValue={field.value}
-                          className="flex space-x-4"
+                          className="flex flex-wrap gap-x-4 gap-y-2"
                         >
                           <FormItem className="flex items-center space-x-2 space-y-0">
                             <FormControl>
@@ -232,6 +232,14 @@ export function KavyaSrishtiClient() {
                             </FormControl>
                             <FormLabel className="font-normal">
                               Shayari
+                            </FormLabel>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="Song" />
+                            </FormControl>
+                            <FormLabel className="font-normal">
+                              Song
                             </FormLabel>
                           </FormItem>
                         </RadioGroup>

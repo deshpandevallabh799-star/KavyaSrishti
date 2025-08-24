@@ -2,9 +2,9 @@
 // This file is machine-generated - edit with caution!
 'use server';
 /**
- * @fileOverview A poem/shayari generation AI agent.
+ * @fileOverview A poem/shayari/song generation AI agent.
  *
- * - generatePoem - A function that handles the poem generation process.
+ * - generatePoem - A function that handles the verse generation process.
  * - GeneratePoemInput - The input type for the generatePoem function.
  * - GeneratePoemOutput - The return type for the generatePoem function.
  */
@@ -13,9 +13,9 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GeneratePoemInputSchema = z.object({
-  prompt: z.string().describe('A prompt to inspire the poem.'),
-  language: z.enum(['Marathi', 'Hindi', 'English']).describe('The language of the poem.'),
-  type: z.enum(['Poem', 'Shayari']).describe('The type of verse to generate.'),
+  prompt: z.string().describe('A prompt to inspire the verse.'),
+  language: z.enum(['Marathi', 'Hindi', 'English']).describe('The language of the verse.'),
+  type: z.enum(['Poem', 'Shayari', 'Song']).describe('The type of verse to generate.'),
   imageUri: z
     .string()
     .optional()
@@ -26,7 +26,7 @@ const GeneratePoemInputSchema = z.object({
 export type GeneratePoemInput = z.infer<typeof GeneratePoemInputSchema>;
 
 const GeneratePoemOutputSchema = z.object({
-  poem: z.string().describe('The generated poem or shayari.'),
+  poem: z.string().describe('The generated poem, shayari, or song.'),
 });
 export type GeneratePoemOutput = z.infer<typeof GeneratePoemOutputSchema>;
 
@@ -34,18 +34,19 @@ export async function generatePoem(input: GeneratePoemInput): Promise<GeneratePo
   return generatePoemFlow(input);
 }
 
-// We add `isShayari` to the schema used by the prompt so the template can use it.
+// We add booleans to the schema used by the prompt so the template can use it.
 const InternalGeneratePoemInputSchema = GeneratePoemInputSchema.extend({
   isShayari: z.boolean(),
+  isSong: z.boolean(),
 });
 
 const generatePoemPrompt = ai.definePrompt({
   name: 'generatePoemPrompt',
   input: {schema: InternalGeneratePoemInputSchema},
   output: {schema: GeneratePoemOutputSchema},
-  prompt: `You are a skilled poet specializing in writing poems and shayaris in various languages.
+  prompt: `You are a skilled poet and lyricist specializing in writing poems, shayaris, and songs in various languages.
 
-The user will provide a prompt, a desired type of verse (Poem or Shayari), and a language. Your task is to generate the requested verse.
+The user will provide a prompt, a desired type of verse (Poem, Shayari, or Song), and a language. Your task is to generate the requested verse.
 If an image is provided, use it as visual inspiration.
 
 Language: {{{language}}}
@@ -57,9 +58,11 @@ Image: {{media url=imageUri}}
 
 {{#if isShayari}}
 A Shayari is a form of poetry from the Indian subcontinent, it is an Urdu form of poetry. A shayari is a couplet, or sher. The lines should rhyme and have the same meter. A sher is a complete poem in itself. It should be concise and expressive, often on themes of love, life, or philosophy. Please generate a single, high-quality Shayari couplet.
+{{else}}{{#if isSong}}
+A Song consists of verses and a chorus. It should have a clear structure, often with repeating elements. Please generate lyrics for a song with at least two verses and a chorus. The chorus should be repeated.
 {{else}}
 A Poem can have multiple stanzas and a more flexible structure. It should explore the prompt's theme in depth. Please generate a well-structured poem.
-{{/if}}
+{{/if}}{{/if}}
 
 Generate the {{type}} only in the specified language.
 `,
@@ -72,10 +75,11 @@ const generatePoemFlow = ai.defineFlow(
     outputSchema: GeneratePoemOutputSchema,
   },
   async input => {
-    // Add the isShayari boolean to the input for the prompt template.
+    // Add booleans to the input for the prompt template.
     const promptInput = {
       ...input,
       isShayari: input.type === 'Shayari',
+      isSong: input.type === 'Song',
     };
     const {output} = await generatePoemPrompt(promptInput);
     return output!;
