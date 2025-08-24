@@ -17,8 +17,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { generatePoemAction } from '@/app/actions';
 import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import type { GeneratePoemOutput } from '@/ai/flows/generate-poem';
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -41,13 +39,11 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
-type Poem = GeneratePoemOutput['poem'];
 
 export function KavyaSrishtiClient() {
   const [isLoading, setIsLoading] = useState(false);
-  const [generatedPoem, setGeneratedPoem] = useState<Poem | null>(null);
+  const [generatedPoem, setGeneratedPoem] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState('English');
   const imageInputRef = useRef<HTMLInputElement>(null);
   const resultCardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -105,7 +101,6 @@ export function KavyaSrishtiClient() {
       });
     } else if (result.poem) {
       setGeneratedPoem(result.poem);
-      setActiveTab(values.language);
     }
     setIsLoading(false);
   };
@@ -132,14 +127,9 @@ export function KavyaSrishtiClient() {
     }
   };
 
-  const getCurrentPoemText = () => {
-    if (!generatedPoem) return '';
-    const lang = activeTab.toLowerCase() as keyof Poem;
-    return generatedPoem[lang] || '';
-  };
-
   const handleCopy = () => {
-    navigator.clipboard.writeText(getCurrentPoemText());
+    if (!generatedPoem) return;
+    navigator.clipboard.writeText(generatedPoem);
     toast({
       title: 'Copied to clipboard!',
       description: 'Your poem is ready to be shared.',
@@ -147,11 +137,11 @@ export function KavyaSrishtiClient() {
   };
 
   const handleShare = async () => {
-    if (navigator.share) {
+    if (navigator.share && generatedPoem) {
       try {
         await navigator.share({
           title: `A ${form.watch('type')} from KavyaSrishti`,
-          text: getCurrentPoemText(),
+          text: generatedPoem,
         });
       } catch (error) {
         console.error('Error sharing:', error);
@@ -344,23 +334,8 @@ export function KavyaSrishtiClient() {
                    </Button>
                 </div>
               </CardHeader>
-              <CardContent className="flex-grow flex flex-col">
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="English">English</TabsTrigger>
-                    <TabsTrigger value="Hindi">Hindi</TabsTrigger>
-                    <TabsTrigger value="Marathi">Marathi</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="English" className="mt-4 flex-grow">
-                     <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{generatedPoem.english}</p>
-                  </TabsContent>
-                  <TabsContent value="Hindi" className="mt-4 flex-grow">
-                    <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{generatedPoem.hindi}</p>
-                  </TabsContent>
-                  <TabsContent value="Marathi" className="mt-4 flex-grow">
-                    <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{generatedPoem.marathi}</p>
-                  </TabsContent>
-                </Tabs>
+              <CardContent className="flex-grow flex flex-col p-6">
+                <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{generatedPoem}</p>
               </CardContent>
             </Card>
           )}

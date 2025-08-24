@@ -26,11 +26,7 @@ const GeneratePoemInputSchema = z.object({
 export type GeneratePoemInput = z.infer<typeof GeneratePoemInputSchema>;
 
 const GeneratePoemOutputSchema = z.object({
-  poem: z.object({
-    english: z.string().describe('The generated poem in English.'),
-    hindi: z.string().describe('The generated poem in Hindi.'),
-    marathi: z.string().describe('The generated poem in Marathi.'),
-  }).describe('The generated poem in multiple languages.'),
+  poem: z.string().describe('The generated poem or shayari.'),
 });
 export type GeneratePoemOutput = z.infer<typeof GeneratePoemOutputSchema>;
 
@@ -64,9 +60,10 @@ const generatePoemPrompt = ai.definePrompt({
   tools: [poemStructureTool],
   prompt: `You are a skilled poet specializing in writing poems and shayaris in various languages.
 
-  The user will provide a prompt, and you will generate a {{type}} based on that prompt.
+  The user will provide a prompt, and you will generate a {{type}} in the specified language.
   If an image is provided, use it as visual inspiration for the {{type}}.
 
+  Language: {{{language}}}
   Prompt: {{{prompt}}}
   {{#if imageUri}}
   Image: {{media url=imageUri}}
@@ -74,7 +71,7 @@ const generatePoemPrompt = ai.definePrompt({
 
   You MUST use the determinePoemStructure tool to determine the appropriate line length and rhyme scheme for the {{type}}.
 
-  Generate the {{type}} in English, Hindi, and Marathi and provide the output in the structured format.
+  Generate the {{type}} only in the specified language.
   `,
 });
 
