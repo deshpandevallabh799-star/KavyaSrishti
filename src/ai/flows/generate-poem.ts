@@ -50,7 +50,7 @@ Verse Type: {{type}}
 Image: {{media url=imageUri}}
 {{/if}}
 
-{{#if (eq type "Shayari")}}
+{{#if (eq type 'Shayari')}}
 A Shayari is a form of poetry from the Indian subcontinent, it is an Urdu form of poetry. A shayari is a couplet, or sher. The lines should rhyme and have the same meter. A sher is a complete poem in itself. It should be concise and expressive, often on themes of love, life, or philosophy. Please generate a single, high-quality Shayari couplet.
 {{else}}
 A Poem can have multiple stanzas and a more flexible structure. It should explore the prompt's theme in depth. Please generate a well-structured poem.
