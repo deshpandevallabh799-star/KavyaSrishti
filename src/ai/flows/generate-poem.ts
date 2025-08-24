@@ -15,6 +15,7 @@ import {z} from 'genkit';
 const GeneratePoemInputSchema = z.object({
   prompt: z.string().describe('A prompt to inspire the poem.'),
   language: z.enum(['Marathi', 'Hindi', 'English']).describe('The language of the poem.'),
+  type: z.enum(['Poem', 'Shayari']).describe('The type of verse to generate.'),
   imageUri: z
     .string()
     .optional()
@@ -63,17 +64,17 @@ const generatePoemPrompt = ai.definePrompt({
   tools: [poemStructureTool],
   prompt: `You are a skilled poet specializing in writing poems and shayaris in various languages.
 
-  The user will provide a prompt, and you will generate a poem or shayari based on that prompt.
-  If an image is provided, use it as visual inspiration for the poem.
+  The user will provide a prompt, and you will generate a {{type}} based on that prompt.
+  If an image is provided, use it as visual inspiration for the {{type}}.
 
   Prompt: {{{prompt}}}
   {{#if imageUri}}
   Image: {{media url=imageUri}}
   {{/if}}
 
-  You MUST use the determinePoemStructure tool to determine the appropriate line length and rhyme scheme for the poem.
+  You MUST use the determinePoemStructure tool to determine the appropriate line length and rhyme scheme for the {{type}}.
 
-  Generate the poem in English, Hindi, and Marathi and provide the output in the structured format.
+  Generate the {{type}} in English, Hindi, and Marathi and provide the output in the structured format.
   `,
 });
 

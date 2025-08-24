@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,6 +30,7 @@ const formSchema = z.object({
     message: 'Prompt must not be longer than 500 characters.',
   }),
   language: z.enum(['Marathi', 'Hindi', 'English']),
+  type: z.enum(['Poem', 'Shayari']),
   image: z
     .custom<File | undefined>()
     .refine((file) => !file || file.size <= MAX_FILE_SIZE, 'Max image size is 4MB.')
@@ -55,6 +57,7 @@ export function KavyaSrishtiClient() {
     defaultValues: {
       prompt: '',
       language: 'English',
+      type: 'Poem',
       image: undefined,
     },
   });
@@ -90,6 +93,7 @@ export function KavyaSrishtiClient() {
     const result = await generatePoemAction({
       prompt: values.prompt,
       language: values.language,
+      type: values.type,
       imageUri,
     });
 
@@ -146,7 +150,7 @@ export function KavyaSrishtiClient() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'A Poem from KavyaSrishti',
+          title: `A ${form.watch('type')} from KavyaSrishti`,
           text: getCurrentPoemText(),
         });
       } catch (error) {
@@ -156,6 +160,7 @@ export function KavyaSrishtiClient() {
       handleCopy();
     }
   };
+  const typeOfVerse = form.watch('type');
 
   return (
     <div className="w-full max-w-6xl mx-auto flex flex-col items-center font-headline">
@@ -207,6 +212,40 @@ export function KavyaSrishtiClient() {
                           <SelectItem value="Marathi">Marathi</SelectItem>
                         </SelectContent>
                       </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="type"
+                  render={({ field }) => (
+                    <FormItem className="space-y-3">
+                      <FormLabel>Type of Verse</FormLabel>
+                      <FormControl>
+                        <RadioGroup
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          className="flex space-x-4"
+                        >
+                          <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="Poem" />
+                            </FormControl>
+                            <FormLabel className="font-normal">
+                              Poem
+                            </FormLabel>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-2 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="Shayari" />
+                            </FormControl>
+                            <FormLabel className="font-normal">
+                              Shayari
+                            </FormLabel>
+                          </FormItem>
+                        </RadioGroup>
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -267,7 +306,7 @@ export function KavyaSrishtiClient() {
                   ) : (
                     <>
                       <Sparkles className="mr-2 h-5 w-5" />
-                      Generate Poem
+                      Generate {typeOfVerse}
                     </>
                   )}
                 </Button>
@@ -295,7 +334,7 @@ export function KavyaSrishtiClient() {
           {!isLoading && generatedPoem && (
             <Card className="w-full h-full flex flex-col animate-in fade-in-50 duration-500 shadow-lg rounded-2xl bg-accent/50">
                <CardHeader className="flex-row justify-between items-center pb-2">
-                <CardTitle className="text-accent-foreground">Your AI Verse</CardTitle>
+                <CardTitle className="text-accent-foreground">Your AI {typeOfVerse}</CardTitle>
                 <div className="flex gap-2">
                    <Button variant="ghost" size="icon" onClick={handleCopy}>
                      <Copy className="h-5 w-5 text-accent-foreground/80" />
