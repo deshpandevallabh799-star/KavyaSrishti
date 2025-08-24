@@ -2,10 +2,10 @@
 'use server';
 
 import { generatePoem } from '@/ai/flows/generate-poem';
-import type { GeneratePoemInput } from '@/ai/flows/generate-poem';
+import type { GeneratePoemInput, GeneratePoemOutput } from '@/ai/flows/generate-poem';
 
 export async function generatePoemAction(input: GeneratePoemInput): Promise<{
-  poem?: string;
+  poem?: GeneratePoemOutput['poem'];
   error?: string;
 }> {
   try {

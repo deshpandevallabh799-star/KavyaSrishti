@@ -16,6 +16,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { generatePoemAction } from '@/app/actions';
 import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { GeneratePoemOutput } from '@/ai/flows/generate-poem';
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -37,11 +39,13 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
+type Poem = GeneratePoemOutput['poem'];
 
 export function KavyaSrishtiClient() {
   const [isLoading, setIsLoading] = useState(false);
-  const [generatedPoem, setGeneratedPoem] = useState('');
+  const [generatedPoem, setGeneratedPoem] = useState<Poem | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('English');
   const imageInputRef = useRef<HTMLInputElement>(null);
   const resultCardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -66,7 +70,7 @@ export function KavyaSrishtiClient() {
 
   const onSubmit = async (values: FormValues) => {
     setIsLoading(true);
-    setGeneratedPoem('');
+    setGeneratedPoem(null);
 
     let imageUri: string | undefined = undefined;
     if (values.image) {
@@ -97,6 +101,7 @@ export function KavyaSrishtiClient() {
       });
     } else if (result.poem) {
       setGeneratedPoem(result.poem);
+      setActiveTab(values.language);
     }
     setIsLoading(false);
   };
@@ -123,8 +128,14 @@ export function KavyaSrishtiClient() {
     }
   };
 
+  const getCurrentPoemText = () => {
+    if (!generatedPoem) return '';
+    const lang = activeTab.toLowerCase() as keyof Poem;
+    return generatedPoem[lang] || '';
+  };
+
   const handleCopy = () => {
-    navigator.clipboard.writeText(generatedPoem);
+    navigator.clipboard.writeText(getCurrentPoemText());
     toast({
       title: 'Copied to clipboard!',
       description: 'Your poem is ready to be shared.',
@@ -136,7 +147,7 @@ export function KavyaSrishtiClient() {
       try {
         await navigator.share({
           title: 'A Poem from KavyaSrishti',
-          text: generatedPoem,
+          text: getCurrentPoemText(),
         });
       } catch (error) {
         console.error('Error sharing:', error);
@@ -283,7 +294,7 @@ export function KavyaSrishtiClient() {
           )}
           {!isLoading && generatedPoem && (
             <Card className="w-full h-full flex flex-col animate-in fade-in-50 duration-500 shadow-lg rounded-2xl bg-accent/50">
-              <CardHeader className="flex-row justify-between items-center">
+               <CardHeader className="flex-row justify-between items-center pb-2">
                 <CardTitle className="text-accent-foreground">Your AI Verse</CardTitle>
                 <div className="flex gap-2">
                    <Button variant="ghost" size="icon" onClick={handleCopy}>
@@ -294,8 +305,23 @@ export function KavyaSrishtiClient() {
                    </Button>
                 </div>
               </CardHeader>
-              <CardContent className="flex-grow">
-                <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{generatedPoem}</p>
+              <CardContent className="flex-grow flex flex-col">
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                  <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="English">English</TabsTrigger>
+                    <TabsTrigger value="Hindi">Hindi</TabsTrigger>
+                    <TabsTrigger value="Marathi">Marathi</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="English" className="mt-4 flex-grow">
+                     <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{generatedPoem.english}</p>
+                  </TabsContent>
+                  <TabsContent value="Hindi" className="mt-4 flex-grow">
+                    <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{generatedPoem.hindi}</p>
+                  </TabsContent>
+                  <TabsContent value="Marathi" className="mt-4 flex-grow">
+                    <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{generatedPoem.marathi}</p>
+                  </TabsContent>
+                </Tabs>
               </CardContent>
             </Card>
           )}
