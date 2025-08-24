@@ -34,9 +34,14 @@ export async function generatePoem(input: GeneratePoemInput): Promise<GeneratePo
   return generatePoemFlow(input);
 }
 
+// We add `isShayari` to the schema used by the prompt so the template can use it.
+const InternalGeneratePoemInputSchema = GeneratePoemInputSchema.extend({
+  isShayari: z.boolean(),
+});
+
 const generatePoemPrompt = ai.definePrompt({
   name: 'generatePoemPrompt',
-  input: {schema: GeneratePoemInputSchema},
+  input: {schema: InternalGeneratePoemInputSchema},
   output: {schema: GeneratePoemOutputSchema},
   prompt: `You are a skilled poet specializing in writing poems and shayaris in various languages.
 
@@ -50,7 +55,7 @@ Verse Type: {{type}}
 Image: {{media url=imageUri}}
 {{/if}}
 
-{{#if (eq type 'Shayari')}}
+{{#if isShayari}}
 A Shayari is a form of poetry from the Indian subcontinent, it is an Urdu form of poetry. A shayari is a couplet, or sher. The lines should rhyme and have the same meter. A sher is a complete poem in itself. It should be concise and expressive, often on themes of love, life, or philosophy. Please generate a single, high-quality Shayari couplet.
 {{else}}
 A Poem can have multiple stanzas and a more flexible structure. It should explore the prompt's theme in depth. Please generate a well-structured poem.
@@ -67,7 +72,12 @@ const generatePoemFlow = ai.defineFlow(
     outputSchema: GeneratePoemOutputSchema,
   },
   async input => {
-    const {output} = await generatePoemPrompt(input);
+    // Add the isShayari boolean to the input for the prompt template.
+    const promptInput = {
+      ...input,
+      isShayari: input.type === 'Shayari',
+    };
+    const {output} = await generatePoemPrompt(promptInput);
     return output!;
   }
 );
