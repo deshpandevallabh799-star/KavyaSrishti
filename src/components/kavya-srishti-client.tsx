@@ -1,0 +1,313 @@
+
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import * as z from 'zod';
+import React, { useState, useRef, useEffect } from 'react';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import { generatePoemAction } from '@/app/actions';
+import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage } from 'lucide-react';
+
+const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB
+const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
+const formSchema = z.object({
+  prompt: z.string().min(5, {
+    message: 'Prompt must be at least 5 characters.',
+  }).max(500, {
+    message: 'Prompt must not be longer than 500 characters.',
+  }),
+  language: z.enum(['Marathi', 'Hindi', 'English']),
+  image: z
+    .custom<File | undefined>()
+    .refine((file) => !file || file.size <= MAX_FILE_SIZE, 'Max image size is 4MB.')
+    .refine(
+      (file) => !file || ACCEPTED_IMAGE_TYPES.includes(file.type),
+      'Only .jpg, .jpeg, .png and .webp formats are supported.'
+    ),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+export function KavyaSrishtiClient() {
+  const [isLoading, setIsLoading] = useState(false);
+  const [generatedPoem, setGeneratedPoem] = useState('');
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const resultCardRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      prompt: '',
+      language: 'English',
+      image: undefined,
+    },
+  });
+
+  const fileToDataURL = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const onSubmit = async (values: FormValues) => {
+    setIsLoading(true);
+    setGeneratedPoem('');
+
+    let imageUri: string | undefined = undefined;
+    if (values.image) {
+      try {
+        imageUri = await fileToDataURL(values.image);
+      } catch (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Error processing image',
+          description: 'Could not read the selected image file.',
+        });
+        setIsLoading(false);
+        return;
+      }
+    }
+
+    const result = await generatePoemAction({
+      prompt: values.prompt,
+      language: values.language,
+      imageUri,
+    });
+
+    if (result.error) {
+      toast({
+        variant: 'destructive',
+        title: 'Generation Failed',
+        description: result.error,
+      });
+    } else if (result.poem) {
+      setGeneratedPoem(result.poem);
+    }
+    setIsLoading(false);
+  };
+  
+  useEffect(() => {
+    if (generatedPoem && resultCardRef.current) {
+        resultCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [generatedPoem]);
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      form.setValue('image', file, { shouldValidate: true });
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const clearImage = () => {
+    form.setValue('image', undefined, { shouldValidate: true });
+    setImagePreview(null);
+    if (imageInputRef.current) {
+      imageInputRef.current.value = '';
+    }
+  };
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(generatedPoem);
+    toast({
+      title: 'Copied to clipboard!',
+      description: 'Your poem is ready to be shared.',
+    });
+  };
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'A Poem from KavyaSrishti',
+          text: generatedPoem,
+        });
+      } catch (error) {
+        console.error('Error sharing:', error);
+      }
+    } else {
+      handleCopy();
+    }
+  };
+
+  return (
+    <div className="w-full max-w-6xl mx-auto flex flex-col items-center font-headline">
+      <header className="flex flex-col items-center text-center mb-8">
+        <div className="flex items-center gap-3">
+          <Feather className="w-10 h-10 text-primary" />
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground">KavyaSrishti</h1>
+        </div>
+        <p className="mt-2 text-lg text-muted-foreground">Craft unique poems and shayaris with the spark of AI.</p>
+      </header>
+
+      <div className="w-full grid lg:grid-cols-2 gap-8">
+        <Card className="shadow-lg transition-shadow hover:shadow-xl rounded-2xl">
+          <CardHeader>
+            <CardTitle>Create Your Verse</CardTitle>
+            <CardDescription>Provide a prompt, an image, and a language to inspire the AI.</CardDescription>
+          </CardHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <CardContent className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="prompt"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Your Prompt</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="e.g., a lonely boat on a misty lake at dawn" {...field} rows={4} className="resize-none" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="language"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Language</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a language" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="English">English</SelectItem>
+                          <SelectItem value="Hindi">Hindi</SelectItem>
+                          <SelectItem value="Marathi">Marathi</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="image"
+                  render={() => (
+                    <FormItem>
+                      <FormLabel>Visual Inspiration (Optional)</FormLabel>
+                      <FormControl>
+                        <div>
+                          <Input
+                            type="file"
+                            className="hidden"
+                            ref={imageInputRef}
+                            onChange={handleImageChange}
+                            accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                          />
+                           <div
+                            className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary transition-colors bg-background/50"
+                            onClick={() => imageInputRef.current?.click()}
+                          >
+                             {imagePreview ? (
+                              <div className="relative group w-full h-40">
+                                <Image src={imagePreview} alt="Selected preview" layout="fill" objectFit="contain" className="rounded-md" />
+                                <Button
+                                  variant="destructive"
+                                  size="icon"
+                                  className="absolute -top-2 -right-2 h-7 w-7 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                                  onClick={(e) => { e.stopPropagation(); clearImage(); }}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                <ImagePlus className="h-8 w-8" />
+                                <p>Click to upload an image</p>
+                                <p className="text-xs">Max 4MB</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+              <CardFooter>
+                <Button type="submit" disabled={isLoading} size="lg" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md transition-all hover:shadow-lg active:scale-[0.98]">
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="mr-2 h-5 w-5" />
+                      Generate Poem
+                    </>
+                  )}
+                </Button>
+              </CardFooter>
+            </form>
+          </Form>
+        </Card>
+
+        <div className="min-h-[400px] lg:min-h-full flex flex-col" ref={resultCardRef}>
+          {isLoading && (
+             <Card className="w-full h-full flex flex-col justify-center items-center bg-card/50">
+              <CardContent className="w-full p-6 space-y-4">
+                 <Skeleton className="h-8 w-3/4" />
+                 <Skeleton className="h-4 w-full" />
+                 <Skeleton className="h-4 w-5/6" />
+                 <Skeleton className="h-4 w-full" />
+                 <div className="pt-4">
+                    <Skeleton className="h-4 w-4/6" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                 </div>
+              </CardContent>
+             </Card>
+          )}
+          {!isLoading && generatedPoem && (
+            <Card className="w-full h-full flex flex-col animate-in fade-in-50 duration-500 shadow-lg rounded-2xl bg-accent/50">
+              <CardHeader className="flex-row justify-between items-center">
+                <CardTitle className="text-accent-foreground">Your AI Verse</CardTitle>
+                <div className="flex gap-2">
+                   <Button variant="ghost" size="icon" onClick={handleCopy}>
+                     <Copy className="h-5 w-5 text-accent-foreground/80" />
+                   </Button>
+                   <Button variant="ghost" size="icon" onClick={handleShare}>
+                     <Share2 className="h-5 w-5 text-accent-foreground/80" />
+                   </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="flex-grow">
+                <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{generatedPoem}</p>
+              </CardContent>
+            </Card>
+          )}
+          {!isLoading && !generatedPoem && (
+            <div className="w-full h-full flex flex-col justify-center items-center text-center border-2 border-dashed rounded-2xl p-8">
+              <FileImage className="h-16 w-16 text-muted-foreground/50 mb-4" />
+              <h3 className="text-xl font-semibold text-muted-foreground">Your masterpiece will appear here</h3>
+              <p className="text-muted-foreground mt-2">Fill out the form and let the magic happen.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
