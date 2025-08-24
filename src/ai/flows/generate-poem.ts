@@ -59,7 +59,7 @@ const generatePoemPrompt = ai.definePrompt({
   tools: [poemStructureTool],
   prompt: `You are a skilled poet specializing in writing poems and shayaris in various languages.
 
-  The user will provide a prompt and select a language, and you will generate a poem or shayari based on that prompt.
+  The user will provide a prompt and select a language, and you will generate a poem or shayari based on that prompt in the specified language.
   If an image is provided, use it as visual inspiration for the poem.
 
   Language: {{{language}}}
@@ -70,7 +70,7 @@ const generatePoemPrompt = ai.definePrompt({
 
   You MUST use the determinePoemStructure tool to determine the appropriate line length and rhyme scheme for the poem.
 
-  Output the generated poem.
+  Output the generated poem in {{{language}}}.
   `,
 });
 
