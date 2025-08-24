@@ -34,45 +34,30 @@ export async function generatePoem(input: GeneratePoemInput): Promise<GeneratePo
   return generatePoemFlow(input);
 }
 
-const poemStructureTool = ai.defineTool(
-  {
-    name: 'determinePoemStructure',
-    description: 'Determine the appropriate line length and structure for a poem or shayari based on the prompt and language.',
-    inputSchema: z.object({
-      prompt: z.string().describe('The prompt for the poem.'),
-      language: z.string().describe('The language of the poem.'),
-    }),
-    outputSchema: z.object({
-      lineLength: z.string().describe('The suggested line length for the poem.'),
-      rhymeScheme: z.string().describe('The suggested rhyme scheme for the poem.'),
-    }),
-  },
-  async (input) => {
-    // Placeholder implementation for determining poem structure
-    return {lineLength: 'short', rhymeScheme: 'AABB'};
-  }
-);
-
 const generatePoemPrompt = ai.definePrompt({
   name: 'generatePoemPrompt',
   input: {schema: GeneratePoemInputSchema},
   output: {schema: GeneratePoemOutputSchema},
-  tools: [poemStructureTool],
   prompt: `You are a skilled poet specializing in writing poems and shayaris in various languages.
 
-  The user will provide a prompt, and you will generate a {{type}} in the specified language.
-  If an image is provided, use it as visual inspiration for the {{type}}.
+The user will provide a prompt, a desired type of verse (Poem or Shayari), and a language. Your task is to generate the requested verse.
+If an image is provided, use it as visual inspiration.
 
-  Language: {{{language}}}
-  Prompt: {{{prompt}}}
-  {{#if imageUri}}
-  Image: {{media url=imageUri}}
-  {{/if}}
+Language: {{{language}}}
+Prompt: {{{prompt}}}
+Verse Type: {{type}}
+{{#if imageUri}}
+Image: {{media url=imageUri}}
+{{/if}}
 
-  You MUST use the determinePoemStructure tool to determine the appropriate line length and rhyme scheme for the {{type}}.
+{{#if (eq type "Shayari")}}
+A Shayari is a form of poetry from the Indian subcontinent, it is an Urdu form of poetry. A shayari is a couplet, or sher. The lines should rhyme and have the same meter. A sher is a complete poem in itself. It should be concise and expressive, often on themes of love, life, or philosophy. Please generate a single, high-quality Shayari couplet.
+{{else}}
+A Poem can have multiple stanzas and a more flexible structure. It should explore the prompt's theme in depth. Please generate a well-structured poem.
+{{/if}}
 
-  Generate the {{type}} only in the specified language.
-  `,
+Generate the {{type}} only in the specified language.
+`,
 });
 
 const generatePoemFlow = ai.defineFlow(
