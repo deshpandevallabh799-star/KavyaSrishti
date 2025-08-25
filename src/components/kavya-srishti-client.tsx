@@ -241,7 +241,7 @@ export function KavyaSrishtiClient() {
     setIsTranslating(false);
   }
 
-  const handleTextToAudio = async (options: { mood: string; audience: string; voiceStyle: string }) => {
+  const handleTextToAudio = async (options: { mood: string; audience: string; voiceStyle: string; voiceGender: 'male' | 'female' }) => {
     if (!displayedPoem) return;
     setIsGeneratingAudio(true);
     setIsAudioDialogOpen(false);

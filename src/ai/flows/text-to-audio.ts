@@ -17,6 +17,7 @@ const TextToAudioInputSchema = z.object({
   mood: z.string().optional().describe('The desired mood for the voice (e.g., Happy, Sad, Calm).'),
   audience: z.string().optional().describe('The target audience for the voice (e.g., Adults, Children).'),
   voiceStyle: z.string().optional().describe('The desired style of the voice (e.g., Narrator, Announcer).'),
+  voiceGender: z.enum(['male', 'female']).optional().describe('The desired gender of the voice.'),
 });
 export type TextToAudioInput = z.infer<typeof TextToAudioInputSchema>;
 
@@ -35,7 +36,7 @@ const textToAudioFlow = ai.defineFlow(
     inputSchema: TextToAudioInputSchema,
     outputSchema: TextToAudioOutputSchema,
   },
-  async ({ text, mood, audience, voiceStyle }) => {
+  async ({ text, mood, audience, voiceStyle, voiceGender }) => {
 
     let prompt = `Generate an audio reading of the following text.`;
 
@@ -51,6 +52,8 @@ const textToAudioFlow = ai.defineFlow(
 
     prompt += `\n\nText to read: "${text}"`;
 
+    const selectedVoice = voiceGender === 'female' ? 'Capella' : 'Algenib';
+
 
     const { media } = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
@@ -58,7 +61,7 @@ const textToAudioFlow = ai.defineFlow(
         responseModalities: ['AUDIO'],
         speechConfig: {
           voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            prebuiltVoiceConfig: { voiceName: selectedVoice },
           },
         },
       },

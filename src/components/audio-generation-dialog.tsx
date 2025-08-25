@@ -19,24 +19,27 @@ import { Loader2 } from 'lucide-react';
 interface AudioGenerationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onGenerate: (options: { mood: string; audience: string; voiceStyle: string }) => void;
+  onGenerate: (options: { mood: string; audience: string; voiceStyle: string; voiceGender: 'male' | 'female' }) => void;
   isGenerating: boolean;
 }
 
 const MOODS = ['Default', 'Happy', 'Sad', 'Calm', 'Energetic', 'Dramatic', 'Romantic'];
 const AUDIENCES = ['Default', 'Adults', 'Teenagers', 'Children'];
 const VOICE_STYLES = ['Default', 'Narrator', 'Announcer', 'Character', 'Poet', 'Deep Voice', 'Warm Voice', 'Bright Voice'];
+const GENDERS: Array<{value: 'male' | 'female', label: string}> = [{value: 'male', label: 'Default (Male)'}, {value: 'female', label: 'Female'}];
 
 export function AudioGenerationDialog({ open, onOpenChange, onGenerate, isGenerating }: AudioGenerationDialogProps) {
   const [mood, setMood] = useState('Default');
   const [audience, setAudience] = useState('Default');
   const [voiceStyle, setVoiceStyle] = useState('Default');
+  const [voiceGender, setVoiceGender] = useState<'male' | 'female'>('male');
 
   const handleGenerateClick = () => {
     onGenerate({
       mood: mood === 'Default' ? '' : mood,
       audience: audience === 'Default' ? '' : audience,
       voiceStyle: voiceStyle === 'Default' ? '' : voiceStyle,
+      voiceGender: voiceGender,
     });
   };
 
@@ -91,6 +94,21 @@ export function AudioGenerationDialog({ open, onOpenChange, onGenerate, isGenera
               <SelectContent>
                 {VOICE_STYLES.map((vs) => (
                   <SelectItem key={vs} value={vs}>{vs}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+           <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="voice-gender" className="text-right">
+              Voice
+            </Label>
+            <Select value={voiceGender} onValueChange={(v) => setVoiceGender(v as 'male' | 'female')}>
+              <SelectTrigger className="col-span-3">
+                <SelectValue placeholder="Select a voice" />
+              </SelectTrigger>
+              <SelectContent>
+                {GENDERS.map((g) => (
+                  <SelectItem key={g.value} value={g.value}>{g.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
