@@ -3,8 +3,6 @@
 
 import { generatePoem } from '@/ai/flows/generate-poem';
 import type { GeneratePoemInput, GeneratePoemOutput } from '@/ai/flows/generate-poem';
-import { textToAudio } from '@/ai/flows/text-to-audio';
-import type { TextToAudioInput, TextToAudioOutput } from '@/ai/flows/text-to-audio';
 import { translateContent } from '@/ai/flows/translate-content';
 import type { TranslateContentInput, TranslateContentOutput } from '@/ai/flows/translate-content';
 
@@ -40,21 +38,4 @@ export async function translateContentAction(input: TranslateContentInput): Prom
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
     return { error: `Failed to translate content: ${errorMessage}` };
   }
-}
-
-export async function textToAudioAction(input: TextToAudioInput): Promise<{
-  audioDataUri?: TextToAudioOutput['audioDataUri'];
-  error?: string;
-}> {
-    try {
-        const result = await textToAudio(input);
-        if (!result.audioDataUri) {
-            return { error: 'The AI returned an empty response when generating audio.' };
-        }
-        return { audioDataUri: result.audioDataUri };
-    } catch (e) {
-        console.error('Text to audio conversion failed:', e);
-        const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
-        return { error: `Failed to generate audio: ${errorMessage}` };
-    }
 }

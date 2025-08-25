@@ -15,11 +15,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { generatePoemAction, translateContentAction, textToAudioAction } from '@/app/actions';
-import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage, Download, Save, Languages, Volume2 } from 'lucide-react';
+import { generatePoemAction, translateContentAction } from '@/app/actions';
+import { Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage, Download, Save, Languages } from 'lucide-react';
 import { saveGeneratedContent } from '@/lib/storage';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { AudioGenerationDialog } from '@/components/audio-generation-dialog';
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -49,11 +48,8 @@ const LANGUAGES: Language[] = ['English', 'Hindi', 'Marathi'];
 export function KavyaSrishtiClient() {
   const [isLoading, setIsLoading] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
-  const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
-  const [isAudioDialogOpen, setIsAudioDialogOpen] = useState(false);
   const [originalPoem, setOriginalPoem] = useState<string | null>(null);
   const [displayedPoem, setDisplayedPoem] = useState<string | null>(null);
-  const [audioDataUri, setAudioDataUri] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [currentDisplayLanguage, setCurrentDisplayLanguage] = useState<Language>('English');
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -83,7 +79,6 @@ export function KavyaSrishtiClient() {
     setIsLoading(true);
     setOriginalPoem(null);
     setDisplayedPoem(null);
-    setAudioDataUri(null);
     setCurrentDisplayLanguage(values.language);
 
     let imageUri: string | undefined = undefined;
@@ -160,7 +155,6 @@ export function KavyaSrishtiClient() {
           text: displayedPoem,
         });
       } catch (error) {
-        // Fallback to copy if sharing fails, e.g., permission denied
         if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'NotAllowedError')) {
             handleCopy();
             toast({
@@ -178,7 +172,6 @@ export function KavyaSrishtiClient() {
         }
       }
     } else {
-      // Fallback for browsers that don't support navigator.share
       handleCopy();
     }
   };
@@ -190,7 +183,7 @@ export function KavyaSrishtiClient() {
         id: Date.now().toString(),
         type,
         prompt,
-        content: originalPoem, // Always save the original
+        content: originalPoem,
         timestamp: new Date().toISOString(),
     });
     toast({
@@ -241,40 +234,10 @@ export function KavyaSrishtiClient() {
     setIsTranslating(false);
   }
 
-  const handleTextToAudio = async (options: { mood: string; audience: string; voiceStyle: string; voiceGender: 'male' | 'female' }) => {
-    if (!displayedPoem) return;
-    setIsGeneratingAudio(true);
-    setIsAudioDialogOpen(false);
-    setAudioDataUri(null);
-
-    const result = await textToAudioAction({ 
-        text: displayedPoem,
-        ...options
-    });
-
-    if (result.error) {
-        toast({
-            variant: 'destructive',
-            title: 'Audio Generation Failed',
-            description: result.error,
-        });
-    } else if (result.audioDataUri) {
-        setAudioDataUri(result.audioDataUri);
-    }
-    setIsGeneratingAudio(false);
-  }
-
-
   const typeOfVerse = form.watch('type');
 
   return (
     <>
-    <AudioGenerationDialog
-        open={isAudioDialogOpen}
-        onOpenChange={setIsAudioDialogOpen}
-        onGenerate={handleTextToAudio}
-        isGenerating={isGeneratingAudio}
-    />
     <div className="w-full max-w-6xl mx-auto flex flex-col items-center font-headline">
       <header className="flex flex-col items-center text-center mb-8">
         <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground">Verse Generator</h1>
@@ -485,39 +448,8 @@ export function KavyaSrishtiClient() {
               </CardHeader>
               <CardContent className="flex-grow flex flex-col p-6">
                 <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{displayedPoem}</p>
-                {isGeneratingAudio && (
-                    <div className="flex items-center gap-2 mt-4 text-accent-foreground/80">
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        <span>Generating audio...</span>
-                    </div>
-                )}
-                {audioDataUri && (
-                    <audio controls src={audioDataUri} className="w-full mt-4 rounded-lg">
-                        Your browser does not support the audio element.
-                    </audio>
-                )}
               </CardContent>
                <CardFooter className="flex-col items-start gap-4">
-                 {(typeOfVerse === 'Poem' || typeOfVerse === 'Song') && (
-                     <Button 
-                        onClick={() => setIsAudioDialogOpen(true)} 
-                        disabled={isGeneratingAudio}
-                        variant="secondary"
-                        className="w-full"
-                    >
-                         {isGeneratingAudio ? (
-                             <>
-                                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                                Please wait...
-                             </>
-                         ) : (
-                            <>
-                                <Volume2 className="mr-2 h-5 w-5" />
-                                Convert to Audio
-                            </>
-                         )}
-                     </Button>
-                 )}
                 <p className="text-xs text-accent-foreground/80">
                     Displaying in: {currentDisplayLanguage}
                 </p>
