@@ -33,6 +33,11 @@ const textToAudioFlow = ai.defineFlow(
     outputSchema: TextToAudioOutputSchema,
   },
   async ({ text }) => {
+    // Add an instruction to the prompt to generate emotional speech.
+    const emotionalPrompt = `Analyze the emotion of the following text and read it aloud with the corresponding feeling and tone.
+
+Text: "${text}"`;
+    
     const { media } = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
       config: {
@@ -43,7 +48,7 @@ const textToAudioFlow = ai.defineFlow(
           },
         },
       },
-      prompt: text,
+      prompt: emotionalPrompt,
     });
 
     if (!media?.url) {
