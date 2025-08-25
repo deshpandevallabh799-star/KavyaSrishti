@@ -1,9 +1,15 @@
-import { KavyaSrishtiClient } from '@/components/kavya-srishti-client';
+
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-background p-4 transition-colors">
-      <KavyaSrishtiClient />
-    </main>
-  );
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace('/login');
+  }, [router]);
+
+  return null;
 }
