@@ -15,8 +15,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { generatePoemAction, translateContentAction } from '@/app/actions';
-import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage, Download, Save, Languages } from 'lucide-react';
+import { generatePoemAction, translateContentAction, textToAudioAction } from '@/app/actions';
+import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage, Download, Save, Languages, Volume2 } from 'lucide-react';
 import { saveGeneratedContent } from '@/lib/storage';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -48,8 +48,10 @@ const LANGUAGES: Language[] = ['English', 'Hindi', 'Marathi'];
 export function KavyaSrishtiClient() {
   const [isLoading, setIsLoading] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
+  const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
   const [originalPoem, setOriginalPoem] = useState<string | null>(null);
   const [displayedPoem, setDisplayedPoem] = useState<string | null>(null);
+  const [audioDataUri, setAudioDataUri] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [currentDisplayLanguage, setCurrentDisplayLanguage] = useState<Language>('English');
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -79,6 +81,7 @@ export function KavyaSrishtiClient() {
     setIsLoading(true);
     setOriginalPoem(null);
     setDisplayedPoem(null);
+    setAudioDataUri(null);
     setCurrentDisplayLanguage(values.language);
 
     let imageUri: string | undefined = undefined;
@@ -117,10 +120,10 @@ export function KavyaSrishtiClient() {
   };
   
   useEffect(() => {
-    if (displayedPoem && resultCardRef.current) {
+    if ((displayedPoem || isLoading) && resultCardRef.current) {
         resultCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [displayedPoem]);
+  }, [displayedPoem, isLoading]);
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -235,6 +238,26 @@ export function KavyaSrishtiClient() {
     }
     setIsTranslating(false);
   }
+
+  const handleTextToAudio = async () => {
+    if (!displayedPoem) return;
+    setIsGeneratingAudio(true);
+    setAudioDataUri(null);
+
+    const result = await textToAudioAction({ text: displayedPoem });
+
+    if (result.error) {
+        toast({
+            variant: 'destructive',
+            title: 'Audio Generation Failed',
+            description: result.error,
+        });
+    } else if (result.audioDataUri) {
+        setAudioDataUri(result.audioDataUri);
+    }
+    setIsGeneratingAudio(false);
+  }
+
 
   const typeOfVerse = form.watch('type');
 
@@ -449,8 +472,39 @@ export function KavyaSrishtiClient() {
               </CardHeader>
               <CardContent className="flex-grow flex flex-col p-6">
                 <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{displayedPoem}</p>
+                {isGeneratingAudio && (
+                    <div className="flex items-center gap-2 mt-4 text-accent-foreground/80">
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                        <span>Generating audio...</span>
+                    </div>
+                )}
+                {audioDataUri && (
+                    <audio controls src={audioDataUri} className="w-full mt-4 rounded-lg">
+                        Your browser does not support the audio element.
+                    </audio>
+                )}
               </CardContent>
-               <CardFooter>
+               <CardFooter className="flex-col items-start gap-4">
+                 {(typeOfVerse === 'Poem' || typeOfVerse === 'Song') && (
+                     <Button 
+                        onClick={handleTextToAudio} 
+                        disabled={isGeneratingAudio}
+                        variant="secondary"
+                        className="w-full"
+                    >
+                         {isGeneratingAudio ? (
+                             <>
+                                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                Please wait...
+                             </>
+                         ) : (
+                            <>
+                                <Volume2 className="mr-2 h-5 w-5" />
+                                Convert to Audio
+                            </>
+                         )}
+                     </Button>
+                 )}
                 <p className="text-xs text-accent-foreground/80">
                     Displaying in: {currentDisplayLanguage}
                 </p>
