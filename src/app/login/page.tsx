@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -38,6 +38,16 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeTab, setActiveTab] = useState('login');
+
+  useEffect(() => {
+    const hasRegistered = localStorage.getItem('hasRegistered');
+    if (hasRegistered) {
+      setActiveTab('login');
+    } else {
+      setActiveTab('register');
+    }
+  }, []);
 
   const loginForm = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -74,6 +84,7 @@ export default function LoginPage() {
         description: 'You can now log in.',
       });
       localStorage.setItem('isAuthenticated', 'true');
+      localStorage.setItem('hasRegistered', 'true');
       router.push('/generate');
       setIsSubmitting(false);
     }, 1000);
@@ -89,7 +100,7 @@ export default function LoginPage() {
             </div>
             <p className="mt-2 text-lg text-muted-foreground">Login or create an account to start creating.</p>
         </header>
-        <Tabs defaultValue="login" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="login">Login</TabsTrigger>
             <TabsTrigger value="register">Register</TabsTrigger>
@@ -140,7 +151,7 @@ export default function LoginPage() {
                    <div className="space-y-2">
                     <Label htmlFor="confirm-password">Confirm Password</Label>
                     <Input id="confirm-password" type="password" {...registerForm.register('confirmPassword')} />
-                    {registerForm.formState.errors.confirmPassword && <p className="text-sm text-destructive">{registerForm.formState.errors.confirmPassword.message}</p>}
+                    {registerForm.formstate.errors.confirmPassword && <p className="text-sm text-destructive">{registerForm.formState.errors.confirmPassword.message}</p>}
                   </div>
                   <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting ? 'Registering...' : 'Register'}
