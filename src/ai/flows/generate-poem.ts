@@ -59,7 +59,7 @@ Image: {{media url=imageUri}}
 {{/if}}
 
 {{#if isShayari}}
-A Shayari is a form of poetry from the Indian subcontinent, it is an Urdu form of poetry. A shayari is a couplet, or sher. The lines should rhyme and have the same meter. A sher is a complete poem in itself. It should be concise and expressive, often on themes of love, life, or philosophy. Please generate a single, high-quality Shayari couplet.
+A Shayari is a form of poetry from the Indian subcontinent, with origins in Urdu poetry. A shayari is typically a couplet, or sher. The lines should rhyme and have the same meter. A sher is a complete poem in itself. It should be concise and expressive, often on themes of love, life, or philosophy. Please generate a single, high-quality Shayari couplet in the specified language.
 {{else}}{{#if isSong}}
 A Song consists of verses and a chorus. It should have a clear structure, often with repeating elements. Please generate lyrics for a song with at least two verses and a chorus. The chorus should be repeated.
 {{else}}
