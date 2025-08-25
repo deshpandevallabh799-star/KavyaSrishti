@@ -11,7 +11,7 @@ export default function GeneratePage() {
   useEffect(() => {
     const isAuthenticated = localStorage.getItem('isAuthenticated');
     if (!isAuthenticated) {
-      router.replace('/login');
+      router.replace('/');
     }
   }, [router]);
 
