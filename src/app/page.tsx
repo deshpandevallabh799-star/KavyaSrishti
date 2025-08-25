@@ -34,6 +34,30 @@ const registerSchema = z
 type LoginValues = z.infer<typeof loginSchema>;
 type RegisterValues = z.infer<typeof registerSchema>;
 
+// --- User "Database" Simulation using localStorage ---
+const USERS_STORAGE_KEY = 'kavyaSrishtiUsers';
+
+const getUsers = (): RegisterValues[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const users = localStorage.getItem(USERS_STORAGE_KEY);
+    return users ? JSON.parse(users) : [];
+  } catch (error) {
+    console.error('Failed to parse users from localStorage', error);
+    return [];
+  }
+};
+
+const saveUsers = (users: RegisterValues[]) => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+  } catch (error) {
+    console.error('Failed to save users to localStorage', error);
+  }
+};
+// ----------------------------------------------------
+
 export default function AuthPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -47,8 +71,9 @@ export default function AuthPage() {
       return;
     }
 
-    const hasRegistered = localStorage.getItem('hasRegistered');
-    if (hasRegistered) {
+    // Check if any user has registered to default to login tab
+    const users = getUsers();
+    if (users.length > 0) {
       setActiveTab('login');
     } else {
       setActiveTab('register');
@@ -67,31 +92,57 @@ export default function AuthPage() {
 
   const onLoginSubmit = (values: LoginValues) => {
     setIsSubmitting(true);
-    // Simulate API call
+    
     setTimeout(() => {
-      toast({
-        title: 'Login Successful',
-        description: "Welcome back!",
-      });
-      localStorage.setItem('isAuthenticated', 'true');
-      router.push('/generate');
-      setIsSubmitting(false);
-    }, 1000);
+        const users = getUsers();
+        const foundUser = users.find(user => user.email === values.email);
+
+        if (foundUser && foundUser.password === values.password) {
+            toast({
+                title: 'Login Successful',
+                description: "Welcome back!",
+            });
+            localStorage.setItem('isAuthenticated', 'true');
+            router.push('/generate');
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Login Failed',
+                description: 'Invalid email or password. Please try again or register.',
+            });
+        }
+        setIsSubmitting(false);
+    }, 500);
   };
 
   const onRegisterSubmit = (values: RegisterValues) => {
     setIsSubmitting(true);
-    // Simulate API call
+    
     setTimeout(() => {
-      toast({
-        title: 'Registration Successful',
-        description: 'You can now log in.',
-      });
-      localStorage.setItem('hasRegistered', 'true');
-      localStorage.setItem('isAuthenticated', 'true'); // Also log them in
-      router.push('/generate');
-      setIsSubmitting(false);
-    }, 1000);
+        const users = getUsers();
+        const userExists = users.some(user => user.email === values.email);
+
+        if (userExists) {
+            toast({
+                variant: 'destructive',
+                title: 'Registration Failed',
+                description: 'An account with this email already exists.',
+            });
+            setIsSubmitting(false);
+            return;
+        }
+
+        const newUsers = [...users, values];
+        saveUsers(newUsers);
+
+        toast({
+            title: 'Registration Successful',
+            description: 'Your account has been created. You are now logged in.',
+        });
+        localStorage.setItem('isAuthenticated', 'true');
+        router.push('/generate');
+        setIsSubmitting(false);
+    }, 500);
   };
   
   return (
