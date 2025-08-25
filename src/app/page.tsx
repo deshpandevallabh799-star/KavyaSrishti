@@ -34,11 +34,11 @@ const registerSchema = z
 type LoginValues = z.infer<typeof loginSchema>;
 type RegisterValues = z.infer<typeof registerSchema>;
 
-export default function LoginPage() {
+export default function AuthPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [activeTab, setActiveTab] = useState('login');
+  const [activeTab, setActiveTab] = useState('register');
 
   useEffect(() => {
     // If the user is already authenticated, redirect them to the generate page
@@ -67,7 +67,6 @@ export default function LoginPage() {
 
   const onLoginSubmit = (values: LoginValues) => {
     setIsSubmitting(true);
-    console.log('Login submitted', values);
     // Simulate API call
     setTimeout(() => {
       toast({
@@ -82,15 +81,14 @@ export default function LoginPage() {
 
   const onRegisterSubmit = (values: RegisterValues) => {
     setIsSubmitting(true);
-    console.log('Register submitted', values);
     // Simulate API call
     setTimeout(() => {
       toast({
         title: 'Registration Successful',
         description: 'You can now log in.',
       });
-      localStorage.setItem('isAuthenticated', 'true');
       localStorage.setItem('hasRegistered', 'true');
+      localStorage.setItem('isAuthenticated', 'true'); // Also log them in
       router.push('/generate');
       setIsSubmitting(false);
     }, 1000);

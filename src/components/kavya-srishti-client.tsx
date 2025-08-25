@@ -16,7 +16,8 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { generatePoemAction } from '@/app/actions';
-import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage } from 'lucide-react';
+import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage, Download, Save } from 'lucide-react';
+import { saveGeneratedContent } from '@/lib/storage';
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -132,7 +133,6 @@ export function KavyaSrishtiClient() {
     navigator.clipboard.writeText(generatedPoem);
     toast({
       title: 'Copied to clipboard!',
-      description: `Your ${form.watch('type').toLowerCase()} is ready to be shared.`,
     });
   };
 
@@ -150,15 +150,44 @@ export function KavyaSrishtiClient() {
       handleCopy();
     }
   };
+  
+  const handleSave = () => {
+    if (!generatedPoem) return;
+    const { type, prompt } = form.getValues();
+    saveGeneratedContent({
+        id: Date.now().toString(),
+        type,
+        prompt,
+        content: generatedPoem,
+        timestamp: new Date().toISOString(),
+    });
+    toast({
+        title: 'Content Saved!',
+        description: `Your ${type.toLowerCase()} has been saved.`,
+    });
+  };
+
+  const handleDownload = () => {
+      if (!generatedPoem) return;
+      const { type, prompt } = form.getValues();
+      const blob = new Blob([`Prompt: ${prompt}\n\n${generatedPoem}`], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${type.toLowerCase()}_${Date.now()}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({
+        title: 'Download Started',
+      });
+  }
+
   const typeOfVerse = form.watch('type');
 
   return (
     <div className="w-full max-w-6xl mx-auto flex flex-col items-center font-headline">
       <header className="flex flex-col items-center text-center mb-8">
-        <div className="flex items-center gap-3">
-          <Feather className="w-10 h-10 text-primary" />
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground">KavyaSrishti</h1>
-        </div>
+        <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground">Verse Generator</h1>
         <p className="mt-2 text-lg text-muted-foreground">Craft unique poems, shayaris, and songs with the spark of AI.</p>
       </header>
 
@@ -333,12 +362,18 @@ export function KavyaSrishtiClient() {
             <Card className="w-full h-full flex flex-col animate-in fade-in-50 duration-500 shadow-lg rounded-2xl bg-accent/50">
                <CardHeader className="flex-row justify-between items-center pb-2">
                 <CardTitle className="text-accent-foreground">Your AI {typeOfVerse}</CardTitle>
-                <div className="flex gap-2">
-                   <Button variant="ghost" size="icon" onClick={handleCopy}>
+                <div className="flex gap-1">
+                   <Button variant="ghost" size="icon" onClick={handleCopy} title="Copy">
                      <Copy className="h-5 w-5 text-accent-foreground/80" />
                    </Button>
-                   <Button variant="ghost" size="icon" onClick={handleShare}>
+                   <Button variant="ghost" size="icon" onClick={handleShare} title="Share">
                      <Share2 className="h-5 w-5 text-accent-foreground/80" />
+                   </Button>
+                   <Button variant="ghost" size="icon" onClick={handleDownload} title="Download">
+                     <Download className="h-5 w-5 text-accent-foreground/80" />
+                   </Button>
+                   <Button variant="ghost" size="icon" onClick={handleSave} title="Save">
+                     <Save className="h-5 w-5 text-accent-foreground/80" />
                    </Button>
                 </div>
               </CardHeader>
