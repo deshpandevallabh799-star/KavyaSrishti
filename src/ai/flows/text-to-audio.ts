@@ -36,24 +36,10 @@ const textToAudioFlow = ai.defineFlow(
     inputSchema: TextToAudioInputSchema,
     outputSchema: TextToAudioOutputSchema,
   },
-  async ({ text, mood, audience, voiceStyle, voiceGender }) => {
-
-    let prompt = `Generate an audio reading of the following text.`;
-
-    if (voiceStyle) {
-        prompt += `\nThe voice should sound like a ${voiceStyle}.`;
-    }
-    if (mood) {
-        prompt += `\nThe mood of the reading should be ${mood}.`;
-    }
-    if (audience) {
-        prompt += `\nThe tone should be appropriate for ${audience}.`;
-    }
-
-    prompt += `\n\nText to read: "${text}"`;
-
+  async ({ text, voiceGender }) => {
+    // The TTS model works best with clean text, so we select the voice directly
+    // instead of adding descriptive prefixes to the prompt.
     const selectedVoice = voiceGender === 'female' ? 'Capella' : 'Algenib';
-
 
     const { media } = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
@@ -65,7 +51,7 @@ const textToAudioFlow = ai.defineFlow(
           },
         },
       },
-      prompt: prompt,
+      prompt: text, // Pass only the text to be converted.
     });
 
     if (!media?.url) {
