@@ -19,6 +19,7 @@ import { generatePoemAction, translateContentAction, textToAudioAction } from '@
 import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage, Download, Save, Languages, Volume2 } from 'lucide-react';
 import { saveGeneratedContent } from '@/lib/storage';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AudioGenerationDialog } from '@/components/audio-generation-dialog';
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -49,6 +50,7 @@ export function KavyaSrishtiClient() {
   const [isLoading, setIsLoading] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
   const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
+  const [isAudioDialogOpen, setIsAudioDialogOpen] = useState(false);
   const [originalPoem, setOriginalPoem] = useState<string | null>(null);
   const [displayedPoem, setDisplayedPoem] = useState<string | null>(null);
   const [audioDataUri, setAudioDataUri] = useState<string | null>(null);
@@ -239,12 +241,16 @@ export function KavyaSrishtiClient() {
     setIsTranslating(false);
   }
 
-  const handleTextToAudio = async () => {
+  const handleTextToAudio = async (options: { mood: string; audience: string; voiceStyle: string }) => {
     if (!displayedPoem) return;
     setIsGeneratingAudio(true);
+    setIsAudioDialogOpen(false);
     setAudioDataUri(null);
 
-    const result = await textToAudioAction({ text: displayedPoem });
+    const result = await textToAudioAction({ 
+        text: displayedPoem,
+        ...options
+    });
 
     if (result.error) {
         toast({
@@ -262,6 +268,13 @@ export function KavyaSrishtiClient() {
   const typeOfVerse = form.watch('type');
 
   return (
+    <>
+    <AudioGenerationDialog
+        open={isAudioDialogOpen}
+        onOpenChange={setIsAudioDialogOpen}
+        onGenerate={handleTextToAudio}
+        isGenerating={isGeneratingAudio}
+    />
     <div className="w-full max-w-6xl mx-auto flex flex-col items-center font-headline">
       <header className="flex flex-col items-center text-center mb-8">
         <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground">Verse Generator</h1>
@@ -487,7 +500,7 @@ export function KavyaSrishtiClient() {
                <CardFooter className="flex-col items-start gap-4">
                  {(typeOfVerse === 'Poem' || typeOfVerse === 'Song') && (
                      <Button 
-                        onClick={handleTextToAudio} 
+                        onClick={() => setIsAudioDialogOpen(true)} 
                         disabled={isGeneratingAudio}
                         variant="secondary"
                         className="w-full"
@@ -521,5 +534,6 @@ export function KavyaSrishtiClient() {
         </div>
       </div>
     </div>
+    </>
   );
 }

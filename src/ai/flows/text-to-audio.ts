@@ -14,6 +14,9 @@ import wav from 'wav';
 
 const TextToAudioInputSchema = z.object({
   text: z.string().describe('The text to be converted to speech.'),
+  mood: z.string().optional().describe('The desired mood for the voice (e.g., Happy, Sad, Calm).'),
+  audience: z.string().optional().describe('The target audience for the voice (e.g., Adults, Children).'),
+  voiceStyle: z.string().optional().describe('The desired style of the voice (e.g., Narrator, Announcer).'),
 });
 export type TextToAudioInput = z.infer<typeof TextToAudioInputSchema>;
 
@@ -32,7 +35,23 @@ const textToAudioFlow = ai.defineFlow(
     inputSchema: TextToAudioInputSchema,
     outputSchema: TextToAudioOutputSchema,
   },
-  async ({ text }) => {
+  async ({ text, mood, audience, voiceStyle }) => {
+
+    let prompt = `Generate an audio reading of the following text.`;
+
+    if (voiceStyle) {
+        prompt += `\nThe voice should sound like a ${voiceStyle}.`;
+    }
+    if (mood) {
+        prompt += `\nThe mood of the reading should be ${mood}.`;
+    }
+    if (audience) {
+        prompt += `\nThe tone should be appropriate for ${audience}.`;
+    }
+
+    prompt += `\n\nText to read: "${text}"`;
+
+
     const { media } = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
       config: {
@@ -43,7 +62,7 @@ const textToAudioFlow = ai.defineFlow(
           },
         },
       },
-      prompt: text,
+      prompt: prompt,
     });
 
     if (!media?.url) {
