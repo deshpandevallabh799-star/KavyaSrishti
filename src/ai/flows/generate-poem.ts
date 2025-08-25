@@ -64,7 +64,7 @@ A Song consists of verses and a chorus. It should have a clear structure, often 
 A Poem can have multiple stanzas and a more flexible structure. It should explore the prompt's theme in depth. Please generate a well-structured poem.
 {{/if}}{{/if}}
 
-Generate the {{type}} only in the specified language.
+CRITICAL: You MUST generate the {{type}} ONLY in the specified language: {{{language}}}. Do not use any other language.
 `,
 });
 
