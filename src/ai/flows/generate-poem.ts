@@ -46,6 +46,8 @@ const generatePoemPrompt = ai.definePrompt({
   output: {schema: GeneratePoemOutputSchema},
   prompt: `You are a skilled poet and lyricist specializing in writing poems, shayaris, and songs in various languages.
 
+You MUST generate the {{type}} ONLY in the specified language: {{{language}}}. This is a strict requirement. Do not use any other language or provide translations.
+
 The user will provide a prompt, a desired type of verse (Poem, Shayari, or Song), and a language. Your task is to generate the requested verse.
 If an image is provided, use it as visual inspiration.
 
@@ -63,8 +65,6 @@ A Song consists of verses and a chorus. It should have a clear structure, often 
 {{else}}
 A Poem can have multiple stanzas and a more flexible structure. It should explore the prompt's theme in depth. Please generate a well-structured poem.
 {{/if}}{{/if}}
-
-CRITICAL: You MUST generate the {{type}} ONLY in the specified language: {{{language}}}. Do not use any other language.
 `,
 });
 

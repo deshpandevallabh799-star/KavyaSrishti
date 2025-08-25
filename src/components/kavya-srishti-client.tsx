@@ -15,9 +15,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { generatePoemAction } from '@/app/actions';
-import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage, Download, Save } from 'lucide-react';
+import { generatePoemAction, translateContentAction } from '@/app/actions';
+import { Feather, Sparkles, Loader2, ImagePlus, Copy, Share2, X, FileImage, Download, Save, Languages } from 'lucide-react';
 import { saveGeneratedContent } from '@/lib/storage';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -40,11 +41,17 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
+type Language = FormValues['language'];
+
+const LANGUAGES: Language[] = ['English', 'Hindi', 'Marathi'];
 
 export function KavyaSrishtiClient() {
   const [isLoading, setIsLoading] = useState(false);
-  const [generatedPoem, setGeneratedPoem] = useState<string | null>(null);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [originalPoem, setOriginalPoem] = useState<string | null>(null);
+  const [displayedPoem, setDisplayedPoem] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [currentDisplayLanguage, setCurrentDisplayLanguage] = useState<Language>('English');
   const imageInputRef = useRef<HTMLInputElement>(null);
   const resultCardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -70,7 +77,9 @@ export function KavyaSrishtiClient() {
 
   const onSubmit = async (values: FormValues) => {
     setIsLoading(true);
-    setGeneratedPoem(null);
+    setOriginalPoem(null);
+    setDisplayedPoem(null);
+    setCurrentDisplayLanguage(values.language);
 
     let imageUri: string | undefined = undefined;
     if (values.image) {
@@ -101,16 +110,17 @@ export function KavyaSrishtiClient() {
         description: result.error,
       });
     } else if (result.poem) {
-      setGeneratedPoem(result.poem);
+      setOriginalPoem(result.poem);
+      setDisplayedPoem(result.poem);
     }
     setIsLoading(false);
   };
   
   useEffect(() => {
-    if (generatedPoem && resultCardRef.current) {
+    if (displayedPoem && resultCardRef.current) {
         resultCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [generatedPoem]);
+  }, [displayedPoem]);
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -129,19 +139,19 @@ export function KavyaSrishtiClient() {
   };
 
   const handleCopy = () => {
-    if (!generatedPoem) return;
-    navigator.clipboard.writeText(generatedPoem);
+    if (!displayedPoem) return;
+    navigator.clipboard.writeText(displayedPoem);
     toast({
       title: 'Copied to clipboard!',
     });
   };
 
   const handleShare = async () => {
-    if (navigator.share && generatedPoem) {
+    if (navigator.share && displayedPoem) {
       try {
         await navigator.share({
           title: `A ${form.watch('type')} from KavyaSrishti`,
-          text: generatedPoem,
+          text: displayedPoem,
         });
       } catch (error) {
         console.error('Error sharing:', error);
@@ -152,13 +162,13 @@ export function KavyaSrishtiClient() {
   };
   
   const handleSave = () => {
-    if (!generatedPoem) return;
+    if (!originalPoem) return;
     const { type, prompt } = form.getValues();
     saveGeneratedContent({
         id: Date.now().toString(),
         type,
         prompt,
-        content: generatedPoem,
+        content: originalPoem, // Always save the original
         timestamp: new Date().toISOString(),
     });
     toast({
@@ -168,9 +178,9 @@ export function KavyaSrishtiClient() {
   };
 
   const handleDownload = () => {
-      if (!generatedPoem) return;
+      if (!displayedPoem) return;
       const { type, prompt } = form.getValues();
-      const blob = new Blob([`Prompt: ${prompt}\n\n${generatedPoem}`], { type: 'text/plain' });
+      const blob = new Blob([`Prompt: ${prompt}\n\nLanguage: ${currentDisplayLanguage}\n\n${displayedPoem}`], { type: 'text/plain' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -180,6 +190,33 @@ export function KavyaSrishtiClient() {
       toast({
         title: 'Download Started',
       });
+  }
+
+  const handleTranslate = async (targetLanguage: Language) => {
+    if (!originalPoem || targetLanguage === currentDisplayLanguage) return;
+
+    if (targetLanguage === form.getValues('language')) {
+        setDisplayedPoem(originalPoem);
+        setCurrentDisplayLanguage(targetLanguage);
+        return;
+    }
+
+    setIsTranslating(true);
+    const result = await translateContentAction({
+        content: originalPoem,
+        targetLanguage,
+    });
+    if (result.error) {
+        toast({
+            variant: 'destructive',
+            title: 'Translation Failed',
+            description: result.error,
+        });
+    } else if (result.translatedText) {
+        setDisplayedPoem(result.translatedText);
+        setCurrentDisplayLanguage(targetLanguage);
+    }
+    setIsTranslating(false);
   }
 
   const typeOfVerse = form.watch('type');
@@ -226,9 +263,9 @@ export function KavyaSrishtiClient() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="English">English</SelectItem>
-                          <SelectItem value="Hindi">Hindi</SelectItem>
-                          <SelectItem value="Marathi">Marathi</SelectItem>
+                          {LANGUAGES.map(lang => (
+                            <SelectItem key={lang} value={lang}>{lang}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -343,10 +380,12 @@ export function KavyaSrishtiClient() {
         </Card>
 
         <div className="min-h-[400px] lg:min-h-full flex flex-col" ref={resultCardRef}>
-          {isLoading && (
+          {(isLoading || isTranslating) && (
              <Card className="w-full h-full flex flex-col justify-center items-center bg-card/50">
-              <CardContent className="w-full p-6 space-y-4">
-                 <Skeleton className="h-8 w-3/4" />
+              <CardHeader>
+                <Skeleton className="h-8 w-3/4" />
+              </CardHeader>
+              <CardContent className="w-full p-6 pt-0 space-y-4">
                  <Skeleton className="h-4 w-full" />
                  <Skeleton className="h-4 w-5/6" />
                  <Skeleton className="h-4 w-full" />
@@ -358,11 +397,25 @@ export function KavyaSrishtiClient() {
               </CardContent>
              </Card>
           )}
-          {!isLoading && generatedPoem && (
+          {!isLoading && !isTranslating && displayedPoem && (
             <Card className="w-full h-full flex flex-col animate-in fade-in-50 duration-500 shadow-lg rounded-2xl bg-accent/50">
                <CardHeader className="flex-row justify-between items-center pb-2">
                 <CardTitle className="text-accent-foreground">Your AI {typeOfVerse}</CardTitle>
                 <div className="flex gap-1">
+                   <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                         <Button variant="ghost" size="icon" title="Translate">
+                            <Languages className="h-5 w-5 text-accent-foreground/80" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                          {LANGUAGES.map(lang => (
+                            <DropdownMenuItem key={lang} onSelect={() => handleTranslate(lang)} disabled={currentDisplayLanguage === lang}>
+                                {lang}
+                            </DropdownMenuItem>
+                          ))}
+                      </DropdownMenuContent>
+                   </DropdownMenu>
                    <Button variant="ghost" size="icon" onClick={handleCopy} title="Copy">
                      <Copy className="h-5 w-5 text-accent-foreground/80" />
                    </Button>
@@ -378,11 +431,16 @@ export function KavyaSrishtiClient() {
                 </div>
               </CardHeader>
               <CardContent className="flex-grow flex flex-col p-6">
-                <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{generatedPoem}</p>
+                <p className="text-accent-foreground whitespace-pre-wrap text-base md:text-lg leading-relaxed">{displayedPoem}</p>
               </CardContent>
+               <CardFooter>
+                <p className="text-xs text-accent-foreground/80">
+                    Displaying in: {currentDisplayLanguage}
+                </p>
+               </CardFooter>
             </Card>
           )}
-          {!isLoading && !generatedPoem && (
+          {!isLoading && !isTranslating && !displayedPoem && (
             <div className="w-full h-full flex flex-col justify-center items-center text-center border-2 border-dashed rounded-2xl p-8">
               <FileImage className="h-16 w-16 text-muted-foreground/50 mb-4" />
               <h3 className="text-xl font-semibold text-muted-foreground">Your masterpiece will appear here</h3>
