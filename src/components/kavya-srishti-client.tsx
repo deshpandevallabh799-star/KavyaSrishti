@@ -147,16 +147,33 @@ export function KavyaSrishtiClient() {
   };
 
   const handleShare = async () => {
-    if (navigator.share && displayedPoem) {
+    if (!displayedPoem) return;
+    if (navigator.share) {
       try {
         await navigator.share({
           title: `A ${form.watch('type')} from KavyaSrishti`,
           text: displayedPoem,
         });
       } catch (error) {
-        console.error('Error sharing:', error);
+        // Fallback to copy if sharing fails, e.g., permission denied
+        if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'NotAllowedError')) {
+            handleCopy();
+            toast({
+                title: 'Sharing cancelled',
+                description: 'Content copied to clipboard instead.',
+            });
+        } else {
+            console.error('Error sharing:', error);
+            handleCopy();
+             toast({
+                variant: 'destructive',
+                title: 'Sharing failed',
+                description: 'Content copied to clipboard instead.',
+            });
+        }
       }
     } else {
+      // Fallback for browsers that don't support navigator.share
       handleCopy();
     }
   };
