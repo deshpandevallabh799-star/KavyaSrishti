@@ -25,7 +25,7 @@ interface AudioGenerationDialogProps {
 
 const MOODS = ['Default', 'Happy', 'Sad', 'Calm', 'Energetic', 'Dramatic', 'Romantic'];
 const AUDIENCES = ['Default', 'Adults', 'Teenagers', 'Children'];
-const VOICE_STYLES = ['Default', 'Narrator', 'Announcer', 'Character', 'Poet'];
+const VOICE_STYLES = ['Default', 'Narrator', 'Announcer', 'Character', 'Poet', 'Deep Voice', 'Warm Voice', 'Bright Voice'];
 
 export function AudioGenerationDialog({ open, onOpenChange, onGenerate, isGenerating }: AudioGenerationDialogProps) {
   const [mood, setMood] = useState('Default');
